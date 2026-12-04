@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh InstaCLI's local message index
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=10min
+Unit=instacli-sync.service
+
+[Install]
+WantedBy=timers.target
