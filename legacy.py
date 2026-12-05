@@ -222,7 +222,7 @@ def main():
     psess.set_defaults(func=cmd_session)
 
     import extras, os
-    p.add_argument('--version', action='version', version='instacli 1.0.0')
+    p.add_argument('--version', action='version', version='instacli 1.0.1')
     p.add_argument('--read-only', action='store_true', help='sem mudanças no Instagram ou no índice local')
     extras.add(sub)
     args = p.parse_args()

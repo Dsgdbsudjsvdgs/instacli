@@ -121,55 +121,56 @@ def _target_is_alive(target_id):
     return info is not None and info.get("webSocketDebuggerUrl") is not None
 
 
+def _list_page_targets():
+    """Return the active page targets from this Chrome instance."""
+    try:
+        with urllib.request.urlopen(f"{CDP_HTTP}/json/list", timeout=5) as r:
+            return [t for t in json.loads(r.read().decode()) if t.get("type") == "page"]
+    except Exception:
+        return []
+
+
+def _is_instagram_page(target):
+    return "instagram.com" in (target.get("url") or "").lower()
+
+
 def create_own_tab(cdp):
-    """
-    Cria a aba PRÓPRIA (janela separada, background, sem foco).
-    Retorna (target_id, session_id).
-    """
-    # Target.createTarget no escopo do BROWSER (sem session_id)
-    result = cdp.send("Target.createTarget", {
-        "url": "about:blank",
-        "newWindow": True,
-        "background": True
-    })
+    """Create one background tab without opening another Chrome window."""
+    result = cdp.send("Target.createTarget", {"url": "about:blank", "background": True})
     target_id = result["targetId"]
-    session_id = cdp.send("Target.attachToTarget", {
-        "targetId": target_id,
-        "flatten": True
-    })["sessionId"]
+    session_id = cdp.send("Target.attachToTarget", {"targetId": target_id, "flatten": True})["sessionId"]
     cdp.send("Page.enable", {}, session_id=session_id)
     return target_id, session_id
 
 
 def get_or_create_own_tab(cdp, navigate_url=IG_INBOX, wait=8):
-    """
-    Garante a aba PRÓPRIA:
-    1. Tenta recuperar targetId salvo
-    2. Se vivo, anexa a ele
-    3. Se morto/inexistente, cria nova aba própria
-    4. Navega SÓ se necessário (URL diferente do alvo)
-    Retorna (session_id, current_url).
-    """
+    """Reuse one Instagram page; close duplicate Instagram tabs only."""
     lock_fd = _acquire_tab_lock()
     try:
+        targets = _list_page_targets()
+        by_id = {t.get("id"): t for t in targets if t.get("id")}
         stored_id = _read_stored_target_id()
-        target_id = None
-        session_id = None
-
-        if stored_id and _target_is_alive(stored_id):
-            # Anexa à aba própria existente
+        if stored_id in by_id:
             target_id = stored_id
-            session_id = cdp.send("Target.attachToTarget", {
-                "targetId": target_id,
-                "flatten": True
-            })["sessionId"]
+        else:
+            existing = [t for t in targets if _is_instagram_page(t)]
+            target_id = existing[0].get("id") if existing else None
+
+        if target_id:
+            session_id = cdp.send("Target.attachToTarget", {"targetId": target_id, "flatten": True})["sessionId"]
             cdp.send("Page.enable", {}, session_id=session_id)
         else:
-            # Cria nova aba própria
             target_id, session_id = create_own_tab(cdp)
-            _write_stored_target_id(target_id)
+        _write_stored_target_id(target_id)
 
-        # Navega SÓ se a URL atual não for a desejada
+        for target in targets:
+            other_id = target.get("id")
+            if other_id and other_id != target_id and _is_instagram_page(target):
+                try:
+                    cdp.send("Target.closeTarget", {"targetId": other_id})
+                except Exception:
+                    pass
+
         current_url = None
         try:
             from ig_cdp import evaluate
@@ -181,13 +182,11 @@ def get_or_create_own_tab(cdp, navigate_url=IG_INBOX, wait=8):
         if current_url != navigate_url and not (current_url and "instagram.com" in current_url and "direct" in current_url):
             cdp.send("Page.navigate", {"url": navigate_url}, session_id=session_id, timeout=60)
             time.sleep(wait)
-            # Re-le a URL após navegação
             try:
                 st = evaluate(cdp, session_id, "(() => ({url: location.href}))()")
                 current_url = st.get("url") if st else None
             except Exception:
                 pass
-
         return session_id, current_url or navigate_url
     finally:
         _release_tab_lock(lock_fd)

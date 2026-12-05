@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "instacli"
-version = "1.0.0"
+version = "1.0.1"
 description = "Instagram CLI for Hermes - CDP/GraphQL web client"
 readme = "README.md"
 requires-python = ">=3.10"
