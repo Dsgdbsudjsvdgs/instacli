@@ -37,6 +37,16 @@ instacli --read-only messages search 'meeting' --thread THREAD_ID
 
 Replace `THREAD_ID` with the exact ID printed by `inbox`. `read` does not request a read receipt by default; `--mark-seen` does. `sync-recent` reads at most five recent threads and indexes at most twenty records per thread. Repeating it updates existing IDs, so its counts are **records processed**, not necessarily new messages. This is not a full archive, deletion mirror or real-time subscription.
 
+## Activity status
+
+```sh
+instacli activity-status status   # read current visibility
+instacli activity-status on       # show activity
+instacli activity-status off      # hide activity
+```
+
+`on`/`off` change the signed-in account's Instagram privacy setting. When off, you also cannot see others' activity status. The command opens a temporary background tab, requires Instagram Web in English or Brazilian Portuguese, and checks persistence by reloading. Instagram can change its interface; if verification fails, inspect the setting before retrying. The `status` action is also allowed in `--read-only` mode.
+
 ## Run periodically with systemd
 
 From the source checkout, after installing the executable under `/usr/local/libexec`:

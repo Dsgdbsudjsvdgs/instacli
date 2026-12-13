@@ -76,6 +76,10 @@ def positive(s):
 
 
 def add(sub):
+    from activity_status import command as activity_command
+    p = sub.add_parser('activity-status', help='consulta ou altera a visibilidade do status de atividade')
+    p.add_argument('action', choices=('status', 'on', 'off'))
+    p.set_defaults(func=activity_command)
     sub.add_parser('doctor', help='diagnóstico local de CDP e mídia (JSON)').set_defaults(func=store_cmd)
     p = sub.add_parser('sync', help='indexa uma página da conversa, sem marcar visto')
     p.add_argument('thread')

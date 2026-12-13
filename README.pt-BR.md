@@ -37,6 +37,16 @@ instacli --read-only messages search 'reunião' --thread THREAD_ID
 
 Troque `THREAD_ID` pelo ID exato mostrado por `inbox`. `read` não solicita recibo de leitura por padrão; `--mark-seen` solicita. `sync-recent` consulta até cinco conversas recentes e indexa até vinte mensagens por conversa. Rodar de novo atualiza os mesmos IDs: a contagem indica **registros processados**, não necessariamente mensagens novas. Não é backup integral, espelho de exclusões nem sincronização em tempo real.
 
+## Status da atividade
+
+```sh
+instacli activity-status status   # consultar visibilidade atual
+instacli activity-status on       # mostrar atividade
+instacli activity-status off      # ocultar atividade
+```
+
+`on`/`off` alteram a configuração de privacidade da conta autenticada no Chrome. Ao desativar, você também deixa de ver a atividade de outras contas. O comando abre uma aba temporária em segundo plano, exige Instagram Web em português brasileiro ou inglês e recarrega a página para confirmar a alteração. A interface pode mudar; se a confirmação falhar, confira a configuração antes de tentar novamente. A consulta `status` também funciona com `--read-only`.
+
 ## Agendamento com systemd
 
 Com o código-fonte em mãos e o executável instalado em `/usr/local/libexec`:

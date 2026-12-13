@@ -227,8 +227,8 @@ def main():
     extras.add(sub)
     args = p.parse_args()
     if args.read_only or os.getenv('INSTACLI_READONLY', '').lower() in ('1', 'true', 'yes'):
-        if not (args.cmd in ('doctor', 'messages')):
-            p.error('modo somente leitura: use doctor ou messages search')
+        if not (args.cmd in ('doctor', 'messages') or (args.cmd == 'activity-status' and args.action == 'status')):
+            p.error('modo somente leitura: use doctor, messages search ou activity-status status')
     sys.exit(args.func(args) or 0)
 
 
